@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Justina's Little Adventure</title>
+<style>body{background:#102e29;color:#fff4d5;font:20px system-ui;text-align:center;margin:25vh auto;padding:1em}input,button{font:18px monospace;padding:.6em;border-radius:8px;max-width:90%}button{background:#ab3039;color:white;border:2px solid #ffdc97;margin:1em}</style>
+<h1>Justina's Little Adventure</h1>
+<form hidden>
+<label for="key">Enter the letters and numbers after #</label><p>
+<input id="key" size="24" autocapitalize="off" autocomplete="off" spellcheck="false" required></p>
+<button>Open gift</button><p role="status"></p></form>
+<script>
+const form = document.querySelector('form');
+const input = document.querySelector('input');
+async function openGame(text) {
+  const secret = text.toLowerCase().replace(/[^a-z0-9]/g, '');
+  try {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
+    const key = await crypto.subtle.importKey('raw', hash, 'AES-GCM', false, ['decrypt']);
+    const data = Uint8Array.from(atob('PScMFp3Gqn4LIDy24iwhXY2qEOC0VCYd7es63UfEpkLcmKnvGYySoZRAz01KOCR3XyYi7hlePEAMvZ9ITjprWGXqJp/+ZNT2BkFcP/cFv36CodFpJwekrRSAiUh5WpBHkU4J+VDZmdSBlVl7MSXikyQkHeADcc/ZA/GKdB5gPIPjc4HEzlJNWcK+uEF+U5XY'), c => c.charCodeAt(0));
+    const result = await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)}, key, data.slice(12));
+    location.replace(new TextDecoder().decode(result));
+  } catch {
+    form.hidden = false;
+    input.value = secret;
+    document.querySelector('[role=status]').textContent = secret ? 'Check the 22 characters and try again.' : '';
+  }
+}
+form.onsubmit = event => {
+  event.preventDefault();
+  openGame(input.value);
+};
+openGame(location.hash.slice(1));
+</script></html>
