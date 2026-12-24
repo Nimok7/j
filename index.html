@@ -15,15 +15,23 @@ const input = document.querySelector('input');
 async function openGame(text) {
   const secret = text.toLowerCase().replace(/[^a-z0-9]/g, '');
   try {
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
-    const key = await crypto.subtle.importKey('raw', hash, 'AES-GCM', false, ['decrypt']);
-    const data = Uint8Array.from(atob('PScMFp3Gqn4LIDy24iwhXY2qEOC0VCYd7es63UfEpkLcmKnvGYySoZRAz01KOCR3XyYi7hlePEAMvZ9ITjprWGXqJp/+ZNT2BkFcP/cFv36CodFpJwekrRSAiUh5WpBHkU4J+VDZmdSBlVl7MSXikyQkHeADcc/ZA/GKdB5gPIPjc4HEzlJNWcK+uEF+U5XY'), c => c.charCodeAt(0));
+    const bytes = new TextEncoder().encode(secret);
+    const legacy = secret.length === 22;
+    const decode = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+    const key = legacy
+      ? await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', bytes), 'AES-GCM', false, ['decrypt'])
+      : await crypto.subtle.deriveKey({
+          name: 'PBKDF2', hash: 'SHA-256', iterations: 600000,
+          salt: decode('oisvDz3DIpBQo+fDfeXBFA==')
+        }, await crypto.subtle.importKey('raw', bytes, 'PBKDF2', false, ['deriveKey']),
+        {name:'AES-GCM',length:256}, false, ['decrypt']);
+    const data = decode(legacy ? 'PScMFp3Gqn4LIDy24iwhXY2qEOC0VCYd7es63UfEpkLcmKnvGYySoZRAz01KOCR3XyYi7hlePEAMvZ9ITjprWGXqJp/+ZNT2BkFcP/cFv36CodFpJwekrRSAiUh5WpBHkU4J+VDZmdSBlVl7MSXikyQkHeADcc/ZA/GKdB5gPIPjc4HEzlJNWcK+uEF+U5XY' : 'YEi9UXlp4rqTL/3mnWB//gSwZmlRBKIqf6/xLxqA6wgeTexzJjmv1yqehrtQa77bxUeGFdqliWx8ZfdHo5oDXUihOzrkbZcPaMq5IrgfcC5/hNb+yz5HQfe+Dj5kbmPnZ+d4NaP2iG1Ng1EODfRdJC6yDZVTk+353fuEY8kWZ7KK2b/jr8yMMiWrDK/TodPo');
     const result = await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)}, key, data.slice(12));
     location.replace(new TextDecoder().decode(result));
   } catch {
     form.hidden = false;
-    input.value = secret;
-    document.querySelector('[role=status]').textContent = secret ? 'Check the 22 characters and try again.' : '';
+    input.value = text;
+    document.querySelector('[role=status]').textContent = secret ? 'Check the letters and numbers and try again.' : '';
   }
 }
 form.onsubmit = event => {
